@@ -1,0 +1,27 @@
+project:
+  name: rewe-demand-forecasting
+
+data:
+  raw_dir: data/raw
+  interim_dir: data/interim
+  processed_dir: data/processed
+
+m5:
+  sales_file: sales_train_validation.csv
+  calendar_file: calendar.csv
+  prices_file: sell_prices.csv
+
+forecast:
+  horizons: [1, 7, 28]
+
+promo:
+  reference_window: 28
+  thresholds: [0.05, 0.10, 0.15]
+
+features:
+  lags: [1, 7, 14, 28]
+  rolling_windows: [7, 28]
+
+evaluation:
+  metrics: ["MAE", "WMAPE"]
+  seasonal_period: 7

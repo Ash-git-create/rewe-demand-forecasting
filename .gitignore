@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+.venv/
+
+# Data (never commit large data)
+data/raw/
+data/interim/
+data/features/
+*.parquet
+
+# Artifacts / outputs
+artifacts/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
