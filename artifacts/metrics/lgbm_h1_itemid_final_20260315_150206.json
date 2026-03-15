@@ -1,0 +1,84 @@
+{
+  "horizon": 1,
+  "feature_promo_col": "promo_10",
+  "eval_promo_col": "eval_promo",
+  "eval_date_col": "date",
+  "target_mode": "current_row_sales",
+  "target_col": "target_sales",
+  "naive_pred_source": "sales_lag_7",
+  "objective": "regression",
+  "include_item_id": true,
+  "cutoff": "2016-03-27",
+  "train_rows": 712916,
+  "test_rows": 853720,
+  "scored_test_rows": 853720,
+  "results": {
+    "overall": {
+      "MAE": 0.9910174698661652,
+      "WMAPE": 0.7147962569039059,
+      "n": 853720,
+      "sum_y": 1183626.0
+    },
+    "promo": {
+      "MAE": 1.0010924414362774,
+      "WMAPE": 2.7249736255895467,
+      "n": 1361,
+      "sum_y": 500.0
+    },
+    "non_promo": {
+      "MAE": 0.9910013827053483,
+      "WMAPE": 0.7139467373393433,
+      "n": 852359,
+      "sum_y": 1183126.0
+    }
+  },
+  "naive_results": {
+    "overall": {
+      "MAE": 1.205351871808087,
+      "WMAPE": 0.8693903310674149,
+      "n": 853720,
+      "sum_y": 1183626.0
+    },
+    "promo": {
+      "MAE": 0.9243203526818515,
+      "WMAPE": 2.516,
+      "n": 1361,
+      "sum_y": 500.0
+    },
+    "non_promo": {
+      "MAE": 1.2058006074905057,
+      "WMAPE": 0.8686944585783762,
+      "n": 852359,
+      "sum_y": 1183126.0
+    }
+  },
+  "feature_cols": [
+    "promo_10",
+    "sell_price",
+    "ref_price",
+    "price_drop_ratio",
+    "day_of_week",
+    "is_weekend",
+    "week_of_year",
+    "store_id",
+    "dept_id",
+    "cat_id",
+    "state_id",
+    "item_id",
+    "sales_lag_1",
+    "sales_lag_7",
+    "sales_lag_14",
+    "sales_lag_28",
+    "sales_roll_mean_7",
+    "sales_roll_std_7",
+    "sales_roll_mean_28",
+    "sales_roll_std_28"
+  ],
+  "categorical_cols": [
+    "store_id",
+    "dept_id",
+    "cat_id",
+    "state_id",
+    "item_id"
+  ]
+}

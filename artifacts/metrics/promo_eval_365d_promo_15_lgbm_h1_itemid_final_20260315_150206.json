@@ -1,0 +1,70 @@
+{
+  "eval_days": 365,
+  "promo_col": "promo_15",
+  "window_counts": {
+    "promo": 17837,
+    "non_promo": 11141503
+  },
+  "sampled_nonpromo": 53511,
+  "feature_table_path": "D:\\rewe-demand-forecasting\\data\\features\\ml_features.parquet",
+  "lgbm_metrics_path": "artifacts\\metrics\\lgbm_h1_itemid_final_20260315_150206.json",
+  "lgbm_model_path": "artifacts\\models\\lgbm_h1_itemid_final_20260315_150206.pkl",
+  "start_date": "2015-04-25",
+  "max_date": "2016-04-24",
+  "results": {
+    "lgbm": {
+      "overall": {
+        "MAE": 0.9643790061787775,
+        "WMAPE": 0.7557252115154087,
+        "n": 71348,
+        "sum_y": 91047.0
+      },
+      "promo": {
+        "MAE": 0.980228646814534,
+        "WMAPE": 0.8632962214600722,
+        "n": 17837,
+        "sum_y": 20253.0
+      },
+      "non_promo": {
+        "MAE": 0.9590957926335252,
+        "WMAPE": 0.7249509133487664,
+        "n": 53511,
+        "sum_y": 70794.0
+      }
+    },
+    "naive": {
+      "overall": {
+        "MAE": 1.2662723552166844,
+        "WMAPE": 0.9923006798686392,
+        "n": 71348,
+        "sum_y": 91047.0
+      },
+      "promo": {
+        "MAE": 1.609071032124236,
+        "WMAPE": 1.4171233891275368,
+        "n": 17837,
+        "sum_y": 20253.0
+      },
+      "non_promo": {
+        "MAE": 1.152006129580834,
+        "WMAPE": 0.870765884114473,
+        "n": 53511,
+        "sum_y": 70794.0
+      }
+    }
+  },
+  "improvement_pct_vs_naive": {
+    "overall": {
+      "MAE_pct": 23.84110715156906,
+      "WMAPE_pct": 23.841107151569055
+    },
+    "promo": {
+      "MAE_pct": 39.08108298236701,
+      "WMAPE_pct": 39.08108298236702
+    },
+    "non_promo": {
+      "MAE_pct": 16.745599870853173,
+      "WMAPE_pct": 16.745599870853166
+    }
+  }
+}

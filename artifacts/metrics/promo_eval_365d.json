@@ -1,0 +1,90 @@
+{
+  "eval_days": 365,
+  "promo_col": "promo_10",
+  "nonpromo_multiplier": 3.0,
+  "max_nonpromo": 2000000,
+  "seed": 42,
+  "feature_table_path": "D:\\rewe-demand-forecasting\\data\\features\\ml_features.parquet",
+  "lgbm_metrics_path": "D:\\rewe-demand-forecasting\\artifacts\\metrics\\lgbm_stratified_20260304_140006.json",
+  "lgbm_model_path": "D:\\rewe-demand-forecasting\\artifacts\\models\\lgbm_stratified_20260304_140006.pkl",
+  "model_cutoff": "2016-03-27",
+  "start_date": "2015-04-25",
+  "max_date": "2016-04-24",
+  "window_counts": {
+    "promo": 32378,
+    "non_promo": 11126962
+  },
+  "sampled_nonpromo": 97134,
+  "eval_rows_before_mask": 129512,
+  "scored_rows_common_mask": 129512,
+  "naive_pred_col": "sales_lag_7",
+  "feature_cols": [
+    "promo_10",
+    "sell_price",
+    "ref_price",
+    "price_drop_ratio",
+    "day_of_week",
+    "is_weekend",
+    "week_of_year",
+    "store_id",
+    "dept_id",
+    "cat_id",
+    "state_id",
+    "sales_lag_1",
+    "sales_lag_7",
+    "sales_lag_14",
+    "sales_lag_28",
+    "sales_roll_mean_7",
+    "sales_roll_std_7",
+    "sales_roll_mean_28",
+    "sales_roll_std_28"
+  ],
+  "categorical_cols": [
+    "store_id",
+    "dept_id",
+    "cat_id",
+    "state_id"
+  ],
+  "results": {
+    "lgbm": {
+      "overall": {
+        "MAE": 0.9424626797841464,
+        "WMAPE": 0.7549681250414679,
+        "n": 129512,
+        "sum_y": 161676.0
+      },
+      "promo": {
+        "MAE": 0.926848732504916,
+        "WMAPE": 0.8432242620204042,
+        "n": 32378,
+        "sum_y": 35589.0
+      },
+      "non_promo": {
+        "MAE": 0.9476673288772232,
+        "WMAPE": 0.7300571694398328,
+        "n": 97134,
+        "sum_y": 126087.0
+      }
+    },
+    "naive": {
+      "overall": {
+        "MAE": 1.22536135647662,
+        "WMAPE": 0.981586630050224,
+        "n": 129512,
+        "sum_y": 161676.0
+      },
+      "promo": {
+        "MAE": 1.4284081783927358,
+        "WMAPE": 1.2995307538846272,
+        "n": 32378,
+        "sum_y": 35589.0
+      },
+      "non_promo": {
+        "MAE": 1.1576790825045813,
+        "WMAPE": 0.8918445200536138,
+        "n": 97134,
+        "sum_y": 126087.0
+      }
+    }
+  }
+}
