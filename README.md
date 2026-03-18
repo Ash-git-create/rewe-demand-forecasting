@@ -1,235 +1,209 @@
+# Interpretable Demand Forecasting & Promotion Analytics in Grocery Retail (M5 / REWE-like)
 
+**AI-driven SKU–store demand forecasting under promotion-like price-drop regimes**, with explicit regime-based evaluation and model-internal explainability (TreeSHAP).
 
----
-
-# 📦 Interpretable Demand Forecasting for Grocery Retail
-
-**Promotion-aware demand forecasting using interpretable machine learning**
-
-*(Research project inspired by large-scale grocery retail systems such as REWE)*
-
----
-
-## 📌 Project Motivation
-
-Accurate demand forecasting is a core operational problem in grocery retail.
-While standard forecasting methods perform reasonably well under stable pricing, they **fail systematically during promotions**, when sudden price drops cause nonlinear demand spikes.
-
-This project investigates:
-
-* **Where and why classical forecasting baselines fail**
-* **How promotion-aware machine learning models improve accuracy**
-* **How model explanations can support retail decision-making**
-
-The focus is not just accuracy, but **interpretability and methodological rigor**.
+This repository contains the full pipeline and artifacts for **Case Study 2**: building a promotion-aware forecasting framework using the **M5 forecasting dataset** as a REWE-like proxy, focusing on:
+- forecasting accuracy **during promotion-like periods**
+- evaluation designs that make promo evidence statistically credible
+- model interpretability via **exact TreeSHAP** (model-internal explanations; no causal claims)
 
 ---
 
-## 🧠 Research Questions
+## Project Goals
 
-1. **Accuracy under promotions**
-   How does forecast accuracy differ between promotion-like and non-promotion periods relative to standard retail baselines?
+1) **RQ1 — Promo-aware accuracy:**  
+Can a machine-learning model improve demand forecasting relative to standard retail baselines, especially under **promotion-like price-drop regimes**?
 
-2. **Model behavior and drivers**
-   Which features drive forecasts during promotion-like periods, and how does model behavior differ across regimes?
+2) **RQ2 — Drivers & interpretability:**  
+Which features drive the model overall, and how do drivers shift between **promo vs non-promo** regimes?
 
-3. **Explainability for retail decisions**
-   Can model-internal explanations help understand forecast adjustments during promotions without making causal claims?
-
----
-
-## 📊 Data Sources
-
-This project uses **public datasets** as proxies for large grocery retailers:
-
-* **M5 Forecasting Dataset (Walmart-like retail data)**
-
-  * Daily unit sales per SKU per store
-  * Weekly price data
-  * Calendar information
-* Promotions are **not explicitly labeled** and are inferred via transparent price-based rules.
-
-> ⚠️ Raw data is intentionally **not included** in this repository.
+> **Scope note:** Promotions are treated as **promotion-like regimes** derived from observed price drops. This is a proxy-based, observational setup (not causal inference).
 
 ---
 
-## 🧩 Methodology Overview
+## Dataset & Problem Setup
 
-### 1️⃣ Data Preparation
+- **Dataset:** M5 Forecasting Dataset (Walmart-like grocery retail)
+- **Unit of analysis:** `(item_id, store_id, date)`
+- Long-format table saved locally as:
+  - `data/interim/sales_long.parquet`
+- Enriched promo-proxy table:
+  - `data/interim/sales_with_promo.parquet`
 
-* Converted raw wide-format sales data into long time-series format
-* Constructed `(SKU, store)`-level daily time series
-* Carefully handled missing prices without artificial imputation
+### Promotion Proxy (price-drop regime)
+M5 does not provide a suitable “promotion” flag for this study. We construct a proxy:
 
-### 2️⃣ Promotion Proxy Design
+1. Forward-fill prices within `(item_id, store_id)`
+2. Compute a **rolling 28-day median reference price**
+3. Compute `price_drop_ratio = (ref_price - sell_price) / ref_price`
+4. Define promotion-like flags:
+   - `promo_05`, `promo_10`, `promo_15`
 
-Promotions are defined as **price drops relative to a rolling reference price**:
-
-* Rolling median price (28-day window)
-* Promotion flags:
-
-  * `promo_05` (≥5% price drop)
-  * `promo_10` (≥10% price drop)
-  * `promo_15` (≥15% price drop)
-
-This approach is:
-
-* transparent
-* reproducible
-* non-causal by design
+Default modeling uses `promo_10`, with robustness checks across all thresholds.
 
 ---
 
-## 📉 Baseline Models (Phases 6–7)
+## Feature Table (ML-ready)
+The ML feature table is built and stored locally as:
 
-### Seasonal Naïve Baseline
+- `data/features/ml_features.parquet`
+- Size: **57,473,650 rows × 26 columns**
 
-> “Sales today ≈ sales on the same weekday last week”
-
-* Strong performance on non-promotion days
-* Severe degradation during promotion-like periods
-* Error increases by **2×–2.5×** under promotions across horizons
-
-### ETS (Exponential Smoothing)
-
-* Classical statistical baseline widely used in retail
-* Evaluated using pooled rolling-origin forecasts
-* Exhibits:
-
-  * marginal overall improvement
-  * persistent failure under promotions
-  * numerical instability on sparse retail series
-
-📌 **Conclusion:**
-Classical baselines are structurally incapable of adapting to promotion-driven demand shifts.
+Feature families:
+- Lagged sales: `sales_lag_1, 7, 14, 28`
+- Rolling features: `sales_roll_mean_7, 28`, `sales_roll_std_7, 28`
+- Price/promo: `sell_price, ref_price, price_drop_ratio, promo_10`
+- Calendar: `day_of_week, is_weekend, week_of_year`
+- Hierarchy IDs: `store_id, dept_id, cat_id, state_id`
+- Item-aware variant: includes `item_id` (categorical)
 
 ---
 
-## 🏗️ Feature Engineering (Phase 8.1)
+## Baseline Models (Phases 6–7)
 
-A large-scale supervised learning table was constructed with:
+### Seasonal Naïve (weekly)
+A strong retail baseline: repeat the same weekday last week.
 
-* **Lagged demand features**
+Representative results show **promo degradation ~2×–2.5×**:
 
-  * 1, 7, 14, 28-day lags
-* **Rolling statistics**
+| Horizon | Non-promo MAE | Promo MAE | Non-promo WMAPE | Promo WMAPE |
+|--------:|--------------:|----------:|----------------:|------------:|
+| h=1     | 0.98          | 2.15      | 0.87            | 1.17        |
+| h=7     | 1.03          | 2.27      | 0.92            | 1.23        |
+| h=28    | 1.08          | 2.39      | 0.95            | 1.30        |
 
-  * rolling means and standard deviations
-* **Price & promotion features**
-
-  * price drop ratio
-  * promotion flags
-  * reference price
-* **Calendar features**
-
-  * weekday
-  * weekend indicator
-  * week of year
-
-Final feature table:
-
-* **~57 million rows**
-* **26 features**
-* Stored as Parquet (excluded from Git)
+### ETS (Holt-Winters)
+Additive trend + additive seasonality (period=7), evaluated with pooled rolling-origin forecasts.
+Example: at h=7, pooled ETS yields promo MAE ~1.17 vs non-promo MAE ~0.87, with numerical instability on sparse series.
 
 ---
 
-## 📁 Repository Structure
+## Key Methodological Contribution: Promo-Focused Evaluation Window
 
-```text
-rewe-demand-forecasting/
-│
-├── src/
-│   ├── features/
-│   │   ├── promo.py              # Promotion proxy construction
-│   │   └── build_features.py     # ML feature engineering
-│   │
-│   ├── models/
-│   │   ├── baselines.py          # Seasonal naïve baseline
-│   │   ├── ets_baseline.py       # ETS baseline (pooled evaluation)
-│   │   └── train_gbm.py          # Gradient Boosting model (Phase 8.2)
-│   │
-│   └── utils/
-│       └── paths.py              # Centralized path management
-│
-├── data/                         # Local only (ignored by Git)
-│   ├── raw/
-│   ├── interim/
-│   └── features/
-│
-├── artifacts/
-│   └── metrics/                  # Saved evaluation results
-│
-├── PROJECT_STATE.md              # Project progress & decisions
-├── README.md                     # This file
-└── .gitignore
-```
+A standard 28-day holdout had a **promo-sparse** slice:
+- `n_promo = 1,361`, `sum_y_promo = 500`  
+This makes promo WMAPE unstable and promo conclusions fragile.
+
+To obtain credible promo evidence, we evaluate using a **365-day promo-focused window**:
+- score **all promo rows** in the final 365 days
+- add a matched non-promo sample (3× promo count) for fair comparison
+- report diagnostic denominators (`n`, `sum_y`) to interpret WMAPE safely
+
+Implemented in:
+- `src/models/promo_eval_window.py`
 
 ---
 
-## 📈 Key Results So Far
+## Main Results (Promo-Focused, 365-day, promo_10)
 
-* Seasonal naïve baseline:
+Promo evidence is stable:
+- promo rows: **32,378**
+- promo sum_y: **35,589**
+- total scored rows: **129,512** (promo + sampled non-promo)
 
-  * Performs well on non-promotion days
-  * Error more than doubles during promotions
-* ETS baseline:
+### Base LightGBM vs Seasonal Naïve (promo_10)
+| Segment | Model | MAE | WMAPE |
+|--------|-------|-----|-------|
+| Overall | LightGBM | 0.9425 | 0.7550 |
+| Overall | Naïve | 1.2254 | 0.9816 |
+| **Promo** | **LightGBM** | **0.9268** | **0.8432** |
+| **Promo** | **Naïve** | **1.4284** | **1.2995** |
+| Non-promo | LightGBM | 0.9477 | 0.7301 |
+| Non-promo | Naïve | 1.1577 | 0.8918 |
 
-  * Slightly better overall accuracy
-  * Still fails under promotions
-  * Numerically unstable on sparse retail series
-
-These results **quantitatively justify** the need for feature-aware ML models.
-
----
-
-## 🔍 Explainability (Upcoming)
-
-Next steps include:
-
-* Training gradient boosting models with explicit promotion features
-* Applying **SHAP (SHapley Additive exPlanations)** to:
-
-  * compare feature importance in promo vs non-promo regimes
-  * analyze model behavior without causal claims
-  * support interpretable retail decision-making
+**Promo improvement:** ~**35.1%** (MAE & WMAPE)
 
 ---
 
-## 🚀 Project Status
+## Item-Aware LightGBM (includes item_id)
+Motivation: promotional elasticity is often item-specific.
 
-* ✅ Data preparation
-* ✅ Promotion proxy design
-* ✅ Seasonal naïve baseline
-* ✅ ETS baseline (pooled evaluation)
-* ✅ Feature engineering
-* ⏳ Gradient boosting model training
-* ⏳ Explainability analysis (SHAP)
+Artifacts:
+- `artifacts/models/lgbm_h1_itemid_final_20260315_150206.pkl`
+- `artifacts/metrics/lgbm_h1_itemid_final_20260315_150206.json`
 
----
+365-day promo-focused evaluation (promo_10):
 
-## ⚠️ Notes on Reproducibility
+| Segment | Base LGBM | Item-aware LGBM | Difference |
+|--------|-----------:|----------------:|-----------:|
+| Overall MAE | 0.9425 | 0.9475 | +0.0051 |
+| Promo MAE | 0.9268 | **0.9189** | -0.0080 |
+| Non-promo MAE | 0.9477 | 0.9571 | +0.0094 |
+| Overall WMAPE | 0.7550 | 0.7590 | +0.0040 |
+| Promo WMAPE | 0.8432 | **0.8360** | -0.0073 |
+| Non-promo WMAPE | 0.7301 | 0.7373 | +0.0072 |
 
-* Raw and intermediate datasets are excluded due to size
-* All data processing steps are fully reproducible via code
-* Results may vary slightly depending on sampling and hardware
-
----
-
-## 📜 Disclaimer
-
-This project focuses on **model-internal explanations**, not causal inference.
-All promotion effects are descriptive and observational.
+Interpretation: **slightly better in promo**, slightly worse overall/non-promo — a targeted trade-off.
 
 ---
 
-## 👤 Author
+## Robustness: Promo Threshold Sensitivity
+Implemented in:
+- `src/models/promo_threshold_sensitivity.py`
 
-**Ashwin Jayan**
+Directionally stable improvement across thresholds:
 
-MSc Data Science & Machine Learning
-
-Germany
+| Threshold | Promo n | Promo sum_y | Promo MAE (LGBM) | Promo MAE (Naïve) | Promo WMAPE (LGBM) | Promo WMAPE (Naïve) | Promo Improvement |
+|----------|--------:|------------:|------------------:|------------------:|-------------------:|--------------------:|------------------:|
+| promo_05 | 50,750 | 56,011 | 0.9386 | 1.3139 | 0.8504 | 1.1905 | 28.6% |
+| promo_10 | 32,378 | 35,589 | 0.9189 | 1.4284 | 0.8360 | 1.2995 | 35.7% |
+| promo_15 | 17,837 | 20,253 | 0.9802 | 1.6091 | 0.8633 | 1.4171 | 39.1% |
 
 ---
 
+## Horizon Extension (h=7, h=28)
+The pipeline was generalized to predict future targets via shifted labels.
+
+Artifacts:
+- `artifacts/metrics/lgbm_h7_itemid_final_20260315_152702.json`
+- `artifacts/metrics/lgbm_h28_itemid_final_20260315_153456.json`
+
+Overall results show the ML advantage persists as horizon increases, while promo-specific evidence remains fragile under short holdout.
+
+---
+
+## Explainability (Exact TreeSHAP, model-internal)
+Goal: answer RQ2 by explaining model behavior across regimes (not causality).
+
+Sampling design:
+- SHAP sample size: 10,000
+- 4,000 promo + 6,000 non-promo (balanced to avoid dominance by non-promo rows)
+
+Implementation:
+- `src/explain/run_shap.py`
+- Uses LightGBM `pred_contrib` (TreeSHAP) for exact contributions.
+
+Findings:
+- Demand-history features dominate globally (lags & rolling means).
+- `price_drop_ratio` is more important within promo rows than non-promo rows.
+- In the item-aware model, `item_id` becomes a major driver, highlighting heterogeneity.
+
+SHAP artifacts:
+- `artifacts/shap/shap_global.csv`
+- `artifacts/shap/shap_promo.csv`
+- `artifacts/shap/shap_nonpromo.csv`
+
+Figures:
+- `reports/figures/`
+
+---
+
+## How to Run (from repo root)
+
+> Raw M5 data is not included. Place files under `data/raw/m5/` as documented.
+
+Typical pipeline:
+
+```bash
+python -m src.data.load_m5
+python -m src.data.clean_m5
+python -m src.features.promo
+python -m src.features.build_features
+
+python -m src.models.baselines
+python -m src.models.ets_baseline
+python -m src.models.train_lgbm
+python -m src.models.promo_eval_window
+python -m src.models.promo_threshold_sensitivity
+
+python -m src.explain.run_shap
